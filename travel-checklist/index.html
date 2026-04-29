@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✈️ 旅行チェックリスト</title>
+<style>
+:root {
+  --bg: #0a0f1e;
+  --s1: #111827;
+  --s2: #1f2937;
+  --border: #2d3748;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --check: #22c55e;
+  --r: 10px;
+  --font: 'Hiragino Sans','Yu Gothic UI','Meiryo',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:48px}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(6px)}
+.overlay.hidden{display:none}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:28px 32px;width:min(420px,92vw);display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:1.2rem;font-weight:700}
+.modal p{font-size:.85rem;color:var(--muted);line-height:1.6}
+input[type=text]{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:1rem;font-family:var(--font);outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:var(--accent)}
+.btn{border:none;border-radius:8px;padding:10px 18px;font-size:.9rem;font-family:var(--font);font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#818cf8}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-ghost:hover{color:var(--text);border-color:var(--text)}
+
+/* Header */
+header{position:sticky;top:0;z-index:50;background:var(--s1);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.h-left{display:flex;align-items:center;gap:10px}
+.h-left h1{font-size:1.05rem;font-weight:700}
+.my-name{font-size:.78rem;background:var(--accent);color:#fff;border-radius:5px;padding:2px 8px;font-weight:600}
+.h-right{display:flex;align-items:center;gap:8px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#22c55e}
+.sync-dot.off{background:#6b7280}
+.btn-sm{border:none;border-radius:7px;padding:6px 12px;font-size:.78rem;font-family:var(--font);font-weight:600;cursor:pointer;transition:all .15s}
+.btn-share{background:var(--accent);color:#fff}.btn-share:hover{background:#818cf8}
+.btn-others{background:var(--s2);color:var(--muted);border:1px solid var(--border)}.btn-others:hover{color:var(--text)}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--s1)}
+.tab{padding:9px 20px;font-size:.85rem;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+
+/* Main */
+main{max-width:620px;margin:20px auto;padding:0 16px;display:flex;flex-direction:column;gap:16px}
+
+/* Progress */
+.progress-bar-wrap{height:4px;background:var(--s2);border-radius:4px;overflow:hidden}
+.progress-bar{height:100%;background:var(--check);transition:width .3s ease}
+.progress-label{font-size:.78rem;color:var(--muted);text-align:right}
+
+/* Section */
+.section{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.section-title{padding:9px 16px;background:var(--s2);font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
+.item{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;user-select:none}
+.item:last-child{border-bottom:none}
+.item:hover{background:rgba(255,255,255,.03)}
+.cb{width:22px;height:22px;border-radius:5px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .12s;background:var(--s2)}
+.item.checked .cb{background:var(--check);border-color:var(--check)}
+.item.checked .cb::after{content:'✓';color:#fff;font-size:13px;font-weight:700}
+.item-label{font-size:.88rem;flex:1}
+.item.checked .item-label{color:var(--muted);text-decoration:line-through;text-decoration-color:#475569}
+.badge{font-size:.66rem;border-radius:3px;padding:1px 5px;font-weight:500;margin-left:4px}
+.opt{color:#94a3b8;background:rgba(148,163,184,.12)}
+.new{color:#38bdf8;background:rgba(56,189,248,.1)}
+
+/* Others view */
+.member-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.member-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.member-name{font-weight:700;font-size:.95rem}
+.member-pct{font-size:.8rem;color:var(--muted)}
+.member-items{display:flex;flex-wrap:wrap;gap:6px}
+.m-item{font-size:.75rem;padding:3px 8px;border-radius:4px;border:1px solid var(--border)}
+.m-item.done{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:#86efac}
+.m-item.todo{background:var(--s2);color:var(--muted)}
+
+/* Firebase setup banner */
+#setup-banner{background:#1e1b4b;border-bottom:1px solid #3730a3;padding:12px 20px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+#setup-banner.hidden{display:none}
+.setup-text h3{font-size:.85rem;font-weight:700;color:#a5b4fc;margin-bottom:4px}
+.setup-text p{font-size:.78rem;color:#c7d2fe;line-height:1.5}
+.setup-text a{color:#818cf8}
+.setup-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.inp-url{background:#0f172a;border:1px solid #3730a3;border-radius:6px;color:var(--text);padding:6px 10px;font-size:.78rem;font-family:monospace;width:320px;max-width:100%;outline:none}
+.inp-url:focus{border-color:var(--accent)}
+.btn-xs{border:none;border-radius:6px;padding:6px 12px;font-size:.78rem;font-family:var(--font);cursor:pointer;font-weight:600}
+.btn-xs.p{background:var(--accent);color:#fff}
+.btn-xs.g{background:transparent;border:1px solid #3730a3;color:#a5b4fc}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:9px 18px;font-size:.85rem;z-index:500;animation:fup .2s ease;pointer-events:none;white-space:nowrap}
+@keyframes fup{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- 名前入力モーダル -->
+<div id="ov-name" class="overlay hidden">
+  <div class="modal">
+    <h2>👋 あなたの名前を入力</h2>
+    <p>チームと共有する際に、誰のリストか分かるように名前を入力してください。</p>
+    <input type="text" id="inp-name" placeholder="例：田中" maxlength="20" autocomplete="off">
+    <button class="btn btn-primary" id="btn-name">はじめる →</button>
+  </div>
+</div>
+
+<!-- Firebase設定バナー -->
+<div id="setup-banner">
+  <div class="setup-text" style="flex:1;min-width:200px">
+    <h3>🔥 チームとリアルタイム同期するには Firebase Realtime Database が必要です（無料）</h3>
+    <p>
+      ① <a href="https://console.firebase.google.com" target="_blank">Firebase Console</a> でプロジェクト作成 →
+      ② Realtime Database を有効化（テストモード） →
+      ③ プロジェクト設定 → ウェブアプリ → <code style="background:#0f172a;padding:1px 5px;border-radius:3px">databaseURL</code> をコピー
+    </p>
+    <div class="setup-row">
+      <input class="inp-url" id="inp-db-url" placeholder="https://my-app-default-rtdb.firebaseio.com">
+      <button class="btn-xs p" id="btn-save-db">保存</button>
+      <button class="btn-xs g" id="btn-skip">同期なしで使う</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="h-left">
+    <span style="font-size:1.3rem">✈️</span>
+    <h1>旅行チェックリスト</h1>
+    <span class="my-name" id="my-name-tag"></span>
+  </div>
+  <div class="h-right">
+    <span class="sync-dot off" id="sync-dot"></span>
+    <button class="btn-sm btn-others" id="btn-others">みんなの状況</button>
+    <button class="btn-sm btn-share" id="btn-share">🔗 URLをコピー</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="mine">自分のリスト</div>
+  <div class="tab" data-tab="others">みんなの状況</div>
+</div>
+
+<main id="main-content"></main>
+
+<script type="module">
+// ── データ ─────────────────────────────────────────────────
+const GROUPS = [
+  {
+    cat: '🛂 渡航に必要な物',
+    items: [
+      { id:'passport',      label:'パスポート' },
+      { id:'smartphone',    label:'スマホ' },
+      { id:'esim',          label:'eSIM（事前契約済み）' },
+      { id:'credit-card',   label:'クレカ' },
+      { id:'insurance',     label:'海外旅行保険証',           add:true },
+      { id:'flight-ticket', label:'航空券（アプリ or 印刷）',  add:true },
+      { id:'hotel-booking', label:'ホテル予約確認書',          add:true },
+    ]
+  },
+  {
+    cat: '🔌 通信機器',
+    items: [
+      { id:'plug-adapter', label:'変換プラグ' },
+      { id:'power-bank',   label:'モバイルバッテリー' },
+      { id:'earphones',    label:'イヤホン' },
+      { id:'charger',      label:'充電器（各機器分）', add:true },
+      { id:'camera',       label:'カメラ / GoPro',    add:true, opt:true },
+    ]
+  },
+  {
+    cat: '👕 服',
+    items: [
+      { id:'pants',      label:'パンツ' },
+      { id:'socks',      label:'靴下' },
+      { id:'tshirt',     label:'半袖' },
+      { id:'longsleeve', label:'長袖' },
+      { id:'shorts',     label:'短パン' },
+      { id:'jacket',     label:'羽織る物' },
+      { id:'hat',        label:'帽子' },
+      { id:'sunglasses', label:'サングラス' },
+      { id:'swimwear',   label:'水着' },
+      { id:'sandals',    label:'ビーサン',  opt:true },
+      { id:'raincoat',   label:'カッパ',    opt:true },
+      { id:'towel',      label:'タオル',    opt:true },
+      { id:'compress',   label:'圧縮袋',    opt:true, add:true },
+    ]
+  },
+  {
+    cat: '🧴 衛生用品',
+    items: [
+      { id:'medicine',     label:'常備薬' },
+      { id:'stomach-med',  label:'胃薬' },
+      { id:'headache-med', label:'頭痛薬' },
+      { id:'razor',        label:'髭剃り' },
+      { id:'skincare',     label:'化粧水・乳液' },
+      { id:'face-pack',    label:'パック' },
+      { id:'sunscreen',    label:'日焼け止め' },
+      { id:'hair-wax',     label:'ワックス' },
+      { id:'wipe-sheet',   label:'汗拭きシート' },
+      { id:'bug-spray',    label:'虫除けスプレー', opt:true },
+      { id:'contacts',     label:'コンタクト' },
+      { id:'glasses',      label:'メガネ' },
+      { id:'comb',         label:'くし' },
+      { id:'haircare',     label:'ヘアケア' },
+      { id:'hair-iron',    label:'ヘアアイロン' },
+      { id:'toothbrush',   label:'歯ブラシ・歯磨き粉', add:true },
+      { id:'nail-clip',    label:'爪切り',              add:true },
+    ]
+  },
+  {
+    cat: '🎒 その他',
+    items: [
+      { id:'pouch',         label:'ポーチ' },
+      { id:'travel-wallet', label:'海外旅行用財布' },
+      { id:'nylon-bag',     label:'ナイロン袋' },
+      { id:'perfume',       label:'香水' },
+      { id:'eco-bag',       label:'エコバッグ',      add:true },
+      { id:'pen',           label:'筆記用具',        add:true },
+      { id:'earplugs',      label:'耳栓',            add:true, opt:true },
+      { id:'eye-mask',      label:'アイマスク',      add:true, opt:true },
+      { id:'local-cash',    label:'現地通貨（少額）',  add:true },
+    ]
+  },
+];
+
+const ALL_ITEMS = GROUPS.flatMap(g => g.items);
+
+// ── State ────────────────────────────────────────────────────
+let myName  = '';
+let roomId  = '';
+let allData = {};   // { 名前: { itemId: bool, ... } }
+let fb      = null;
+let currentTab = 'mine';
+
+// ── Firebase ─────────────────────────────────────────────────
+async function loadFirebase(dbUrl) {
+  const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js');
+  const { getDatabase, ref, update, onValue } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js');
+  const app = initializeApp({ databaseURL: dbUrl, projectId: '_' });
+  const db  = getDatabase(app);
+  fb = { ref: p => ref(db, p), update, onValue };
+}
+
+function subscribe() {
+  document.getElementById('sync-dot').classList.remove('off');
+  fb.onValue(fb.ref(`rooms/${roomId}`), snap => {
+    allData = snap.val() || {};
+    render();
+  });
+}
+
+async function fbSave(itemId, val) {
+  await fb.update(fb.ref(`rooms/${roomId}/${myName}`), { [itemId]: val });
+}
+
+// ── Render ───────────────────────────────────────────────────
+function render() {
+  if (currentTab === 'mine') renderMine();
+  else renderOthers();
+}
+
+function renderMine() {
+  const myChecks = allData[myName] || {};
+  const done  = ALL_ITEMS.filter(i => myChecks[i.id]).length;
+  const total = ALL_ITEMS.length;
+  const pct   = Math.round(done / total * 100);
+
+  let html = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="progress-bar-wrap" style="flex:1;margin-right:10px">
+        <div class="progress-bar" style="width:${pct}%"></div>
+      </div>
+      <div class="progress-label">${done}/${total}（${pct}%）</div>
+    </div>
+  `;
+
+  GROUPS.forEach(g => {
+    html += `<div class="section">
+      <div class="section-title">${esc(g.cat)}</div>`;
+    g.items.forEach(item => {
+      const checked = myChecks[item.id] || false;
+      html += `
+        <div class="item${checked?' checked':''}" data-id="${item.id}">
+          <div class="cb"></div>
+          <span class="item-label">${esc(item.label)}${item.opt?'<span class="badge opt">任意</span>':''}${item.add?'<span class="badge new">★</span>':''}</span>
+        </div>`;
+    });
+    html += `</div>`;
+  });
+
+  document.getElementById('main-content').innerHTML = html;
+
+  document.querySelectorAll('.item').forEach(row => {
+    row.addEventListener('click', () => toggle(row.dataset.id));
+  });
+}
+
+function renderOthers() {
+  const names = Object.keys(allData).filter(n => n !== myName);
+  let html = '';
+
+  if (names.length === 0) {
+    html = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:.9rem">まだ他のメンバーがいません。<br>URLを共有して招待してください。</div>`;
+  } else {
+    names.forEach(name => {
+      const checks = allData[name] || {};
+      const done  = ALL_ITEMS.filter(i => checks[i.id]).length;
+      const total = ALL_ITEMS.length;
+      const pct   = Math.round(done / total * 100);
+
+      const todoItems = ALL_ITEMS.filter(i => !checks[i.id]);
+
+      html += `
+        <div class="member-card">
+          <div class="member-card-head">
+            <span class="member-name">${esc(name)}</span>
+            <span class="member-pct">${done}/${total}（${pct}%）</span>
+          </div>
+          <div class="progress-bar-wrap" style="margin-bottom:10px">
+            <div class="progress-bar" style="width:${pct}%"></div>
+          </div>`;
+
+      if (todoItems.length > 0) {
+        html += `<div style="font-size:.75rem;color:var(--muted);margin-bottom:6px">未チェック:</div>
+          <div class="member-items">
+            ${todoItems.map(i => `<span class="m-item todo">${esc(i.label)}</span>`).join('')}
+          </div>`;
+      } else {
+        html += `<div style="font-size:.82rem;color:#86efac;font-weight:600">✓ 準備完了！</div>`;
+      }
+
+      html += `</div>`;
+    });
+  }
+
+  document.getElementById('main-content').innerHTML = html;
+}
+
+// ── Toggle ───────────────────────────────────────────────────
+async function toggle(id) {
+  if (!allData[myName]) allData[myName] = {};
+  allData[myName][id] = !allData[myName][id];
+  renderMine();
+
+  if (fb) {
+    try { await fbSave(id, allData[myName][id]); }
+    catch(e) { console.error(e); }
+  } else {
+    localStorage.setItem('t_data', JSON.stringify(allData));
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  const params = new URLSearchParams(location.search);
+  roomId = params.get('room') || Math.random().toString(36).slice(2, 8).toUpperCase();
+  if (!params.get('room')) history.replaceState(null, '', `?room=${roomId}`);
+
+  const savedDb   = localStorage.getItem('t_db_url');
+  const skipSync  = localStorage.getItem('t_skip') === '1';
+  const savedName = localStorage.getItem('t_name');
+
+  // Firebase setup
+  if (skipSync) {
+    hideBanner();
+    const d = localStorage.getItem('t_data');
+    if (d) allData = JSON.parse(d);
+  } else if (savedDb) {
+    try {
+      await loadFirebase(savedDb);
+      hideBanner();
+    } catch(e) { localStorage.removeItem('t_db_url'); }
+  }
+
+  // 名前
+  if (savedName) {
+    setName(savedName);
+    if (fb) subscribe();
+    else render();
+  } else {
+    document.getElementById('ov-name').classList.remove('hidden');
+  }
+}
+
+function setName(name) {
+  myName = name;
+  document.getElementById('my-name-tag').textContent = name;
+}
+
+function hideBanner() {
+  document.getElementById('setup-banner').classList.add('hidden');
+}
+
+// ── Events ───────────────────────────────────────────────────
+document.getElementById('btn-name').addEventListener('click', () => {
+  const n = document.getElementById('inp-name').value.trim();
+  if (!n) { toast('名前を入力してください'); return; }
+  localStorage.setItem('t_name', n);
+  setName(n);
+  document.getElementById('ov-name').classList.add('hidden');
+  if (fb) subscribe();
+  else render();
+});
+
+document.getElementById('inp-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('btn-name').click();
+});
+
+document.getElementById('btn-save-db').addEventListener('click', async () => {
+  const url = document.getElementById('inp-db-url').value.trim();
+  if (!url.startsWith('https://')) { toast('databaseURL を入力してください'); return; }
+  try {
+    await loadFirebase(url);
+    localStorage.setItem('t_db_url', url);
+    localStorage.removeItem('t_skip');
+    hideBanner();
+    if (myName) subscribe();
+    toast('接続しました！');
+  } catch(e) { toast('接続に失敗しました'); }
+});
+
+document.getElementById('btn-skip').addEventListener('click', () => {
+  localStorage.setItem('t_skip', '1');
+  hideBanner();
+  if (!myName) document.getElementById('ov-name').classList.remove('hidden');
+  else render();
+});
+
+document.getElementById('btn-share').addEventListener('click', () => {
+  navigator.clipboard.writeText(location.href).then(() => toast('URLをコピーしました！'));
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    currentTab = tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t===tab));
+    render();
+  });
+});
+
+document.getElementById('btn-others').addEventListener('click', () => {
+  currentTab = 'others';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab==='others'));
+  render();
+});
+
+// ── Utils ─────────────────────────────────────────────────────
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+init();
+</script>
+</body>
+</html>
